@@ -1,6 +1,6 @@
 {
   "name": "codemirror-lang-scala",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Scala 3 language support for CodeMirror 6",
   "type": "module",
   "main": "dist/index.js",
@@ -107,5 +107,16 @@
   "homepage": "https://github.com/jaakkonakaza/codemirror-scala#readme",
   "bugs": {
     "url": "https://github.com/jaakkonakaza/codemirror-scala/issues"
-  }
+  },
+  "keywords": [
+    "codemirror",
+    "codemirror6",
+    "scala",
+    "scala3",
+    "lezer",
+    "syntax-highlighting",
+    "autocomplete",
+    "language-server-protocol",
+    "metals"
+  ]
 }

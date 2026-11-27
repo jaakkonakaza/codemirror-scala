@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.1] - 2026-11-27
+
+### Added
+
+- npm search keywords for Scala, CodeMirror, Lezer and Metals.
+- GitHub release publishing through npm trusted publishing.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added
