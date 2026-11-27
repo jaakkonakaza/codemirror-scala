@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 
 declare global {
@@ -16,7 +15,7 @@ test("semantic colors override syntax, discard late responses, and fall back on 
       const fixture = await import(path)
       window.semanticFixture = fixture.createFixture()
     },
-    `/@fs${fileURLToPath(new URL("./semantic-fixture.ts", import.meta.url))}`,
+    `/@fs${new URL("./semantic-fixture.ts", import.meta.url).pathname}`,
   )
   const token = page
     .locator("#semantic-fixture .cm-line span")
@@ -70,7 +69,7 @@ test("semantic colors use the enclosing language scope for scoped highlighting t
       const fixture = await import(path)
       window.semanticFixture = fixture.createFixture(true)
     },
-    `/@fs${fileURLToPath(new URL("./semantic-fixture.ts", import.meta.url))}`,
+    `/@fs${new URL("./semantic-fixture.ts", import.meta.url).pathname}`,
   )
   const token = page.locator("#semantic-fixture .cm-line span").filter({ hasText: /^foo$/ }).last()
   await expect(token).toHaveCSS("color", "rgb(255, 0, 0)")
@@ -87,7 +86,7 @@ test("semantic declarations preserve custom definition colors", async ({ page })
       const fixture = await import(path)
       window.semanticFixture = fixture.createFixture(false, true)
     },
-    `/@fs${fileURLToPath(new URL("./semantic-fixture.ts", import.meta.url))}`,
+    `/@fs${new URL("./semantic-fixture.ts", import.meta.url).pathname}`,
   )
   const token = page.locator("#semantic-fixture .cm-line span").filter({ hasText: /^foo$/ }).last()
   await expect(token).toHaveCSS("color", "rgb(255, 165, 0)")
@@ -104,10 +103,7 @@ async function open(page: import("@playwright/test").Page, definition = false) {
       const fixture = await import(path as string)
       window.semanticFixture = fixture.createFixture(false, declares)
     },
-    [
-      `/@fs${fileURLToPath(new URL("./semantic-fixture.ts", import.meta.url))}`,
-      definition,
-    ] as const,
+    [`/@fs${new URL("./semantic-fixture.ts", import.meta.url).pathname}`, definition] as const,
   )
   await expect.poll(() => page.evaluate(() => window.semanticFixture.pending.length)).toBe(1)
   return page.locator("#semantic-fixture .cm-line span").filter({ hasText: /^foo$/ }).last()

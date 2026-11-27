@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 
 declare global {
@@ -16,7 +15,7 @@ test.beforeEach(async ({ page }) => {
       const fixture = await import(path)
       window.lspReviewFixture = await fixture.createLspReviewFixture()
     },
-    `/@fs${fileURLToPath(new URL("./lsp-review-fixture.ts", import.meta.url))}`,
+    `/@fs${new URL("./lsp-review-fixture.ts", import.meta.url).pathname}`,
   )
 })
 
