@@ -1,0 +1,6 @@
+The Scala grammar and tests are informed by tree-sitter-scala
+(https://github.com/tree-sitter/tree-sitter-scala), distributed under the MIT
+License, and by the Scala 3 syntax specification.
+
+Scastie (https://github.com/scalacenter/scastie), Apache-2.0, was studied as a
+reference implementation. No Scastie source code is included in this package.

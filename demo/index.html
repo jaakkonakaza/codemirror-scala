@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Try Scala 3 editing in CodeMirror. Connect a local Metals server for compiler support." />
+    <title>Scala CodeMirror playground</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#editor">Skip to editor</a>
+    <main>
+      <header class="page-heading">
+        <h1>Scala CodeMirror playground</h1>
+      </header>
+      <div class="workspace">
+        <section class="workbench" aria-label="Scala editor playground">
+          <div class="toolbar">
+            <span id="document-name">Main.scala</span>
+            <div class="toolbar-actions">
+              <button id="scastie" type="button">
+                Copy and open in Scastie
+                <svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                  <path d="M6 3h7v7M13 3 5 11M3 6v7h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div id="editor" tabindex="-1"></div>
+          <div class="editor-footer">
+            <span>Scala 3</span>
+            <span id="cursor-position">Ln 1, Col 1</span>
+            <span class="shortcut"><kbd>Tab</kbd> indent</span>
+            <span class="shortcut"><kbd>Ctrl Space</kbd> complete</span>
+          </div>
+          <div class="status" role="status" aria-live="polite" aria-atomic="true" data-state="ok" hidden>
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-text"><strong id="status-title"></strong><span id="status-detail"></span></span>
+          </div>
+        </section>
+        <aside class="metals-panel" aria-labelledby="metals-heading">
+          <div class="panel-intro">
+            <h2 id="metals-heading">Metals</h2>
+            <p>Use a local Scala project for diagnostics, hover and refactoring.</p>
+          </div>
+          <details class="connection-help">
+            <summary>Start a local connection</summary>
+            <p>From this repository, run:</p>
+            <pre><code>bun run dev --workspace /absolute/project --write-files</code></pre>
+            <p>The demo fills in the settings below. Use <code>--document relative/path.scala</code> to choose a file.</p>
+            <p>After connecting, select <strong>Import build</strong> to enable compiler diagnostics.</p>
+          </details>
+          <form id="metals-form" novalidate>
+            <label>Endpoint <input id="endpoint" value="ws://127.0.0.1:5037/metals" spellcheck="false" autocomplete="off" /></label>
+            <label>Token <input id="token" type="password" autocomplete="off" placeholder="From your local bridge" /></label>
+            <label>Workspace URI <input id="root-uri" value="file:///tmp/scala-project" spellcheck="false" autocomplete="off" /></label>
+            <label>Document URI <input id="document-uri" value="file:///tmp/scala-project/src/main/scala/Main.scala" spellcheck="false" autocomplete="off" /></label>
+            <label>Build server <select id="build-server"><option value="bloop">Bloop</option><option value="sbt">sbt</option></select></label>
+            <label class="checkbox"><input id="write-files" type="checkbox" /><span>Save edits to disk<span class="field-hint">Requires the bridge's <code>--write-files</code> option.</span></span></label>
+            <p id="form-error" class="form-error" role="alert" hidden></p>
+            <div class="form-actions">
+              <button id="connect" type="submit">Connect Metals</button>
+              <button id="save" type="button" hidden>Save file</button>
+              <button id="import-build" type="button" hidden>Import build</button>
+              <button id="disconnect" type="button" hidden>Disconnect</button>
+            </div>
+          </form>
+        </aside>
+      </div>
+      <footer class="page-footer">
+        <p>Highlighting, indentation, folding and completion work without a server.</p>
+        <a href="https://github.com/jaakkonakaza/codemirror-scala" target="_blank" rel="noreferrer">GitHub</a>
+      </footer>
+    </main>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

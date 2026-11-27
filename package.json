@@ -1,0 +1,111 @@
+{
+  "name": "codemirror-lang-scala",
+  "version": "0.1.0",
+  "description": "Scala 3 language support for CodeMirror 6",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "codemirror-scala-metals-bridge": "dist/metals-bridge.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./lsp": {
+      "types": "./dist/lsp.d.ts",
+      "import": "./dist/lsp.js"
+    },
+    "./semantic": {
+      "types": "./dist/semantic.d.ts",
+      "import": "./dist/semantic.js"
+    },
+    "./metals-bridge": {
+      "types": "./dist/metals-bridge.d.ts",
+      "import": "./dist/metals-bridge.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE",
+    "patches",
+    "src"
+  ],
+  "sideEffects": false,
+  "license": "MIT",
+  "scripts": {
+    "generate": "lezer-generator src/scala.grammar -o src/generated/parser.js",
+    "build": "bun run clean && bun run generate && tsc -p tsconfig.build.json --emitDeclarationOnly && vite build",
+    "typecheck": "bun run build && tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "test": "bun run build && bun test test/unit",
+    "test:browser": "bun run build && bun run test/browser/run.ts",
+    "test:tree-sitter": "bun run build && bun test test/corpus",
+    "test:scalac": "bun run build && bun test test/compiler",
+    "test:min-deps": "bun run build && bun run test/minimum-versions.ts",
+    "test:metals": "bun run build && bun test test/unit/metals-bridge.test.ts test/metals",
+    "check": "bun run typecheck && bun run lint && bun run test && bun run test:browser",
+    "dev": "bun run generate && bun run demo/dev.ts",
+    "preview": "bun run build:demo && vite preview --config demo/vite.config.ts",
+    "clean": "bun -e 'require(\"node:fs\").rmSync(\"dist\", {recursive: true, force: true})'",
+    "prepack": "bun run build",
+    "build:demo": "bun run build && vite build --config demo/vite.config.ts",
+    "test:pages": "playwright test --config playwright.pages.config.ts"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@lezer/common": "1.5.7",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/lr": "^1.4.13"
+  },
+  "peerDependencies": {
+    "@codemirror/view": "^6.44.2",
+    "@marimo-team/codemirror-languageserver": "^2.0.2"
+  },
+  "peerDependenciesMeta": {
+    "@codemirror/view": {
+      "optional": true
+    },
+    "@marimo-team/codemirror-languageserver": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/generator": "^1.8.1",
+    "@marimo-team/codemirror-languageserver": "^2.0.2",
+    "@playwright/test": "^1.65.1",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.11",
+    "@uiw/codemirror-theme-github": "^4.25.12",
+    "codemirror": "^6.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": ">=1.2"
+  },
+  "patchedDependencies": {
+    "@lezer/common@1.5.7": "patches/@lezer%2Fcommon@1.5.7.patch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jaakkonakaza/codemirror-scala.git"
+  },
+  "homepage": "https://github.com/jaakkonakaza/codemirror-scala#readme",
+  "bugs": {
+    "url": "https://github.com/jaakkonakaza/codemirror-scala/issues"
+  }
+}

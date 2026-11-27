@@ -1,0 +1,2 @@
+ThisBuild / scalaVersion := "3.10.1"
+

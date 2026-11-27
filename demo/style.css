@@ -1,0 +1,448 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f7f7f7;
+  --surface: #ffffff;
+  --subtle: #f2f2f2;
+  --border: #dedede;
+  --control-border: #888888;
+  --text: #202020;
+  --muted: #626262;
+  --accent: #b52c35;
+  --accent-hover: #94212a;
+  --ok: #287349;
+  --busy: #8a5a16;
+  --error: #af262f;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-synthesis: none;
+  accent-color: var(--accent);
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151515;
+    --surface: #1b1b1b;
+    --subtle: #232323;
+    --border: #383838;
+    --control-border: #707070;
+    --text: #eeeeee;
+    --muted: #acacac;
+    --accent: #f28b91;
+    --accent-hover: #ffadb2;
+    --ok: #83c99b;
+    --busy: #e2ba70;
+    --error: #ff9299;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+button[hidden],
+.status[hidden],
+.form-error[hidden] {
+  display: none;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--bg);
+  font-size: 15px;
+  line-height: 1.5;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+a,
+input,
+select,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+a:hover {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.skip-link {
+  position: fixed;
+  top: -80px;
+  left: 20px;
+  z-index: 20;
+  padding: 10px 16px;
+  background: var(--surface);
+}
+.skip-link:focus {
+  top: 12px;
+}
+main {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 32px 40px 20px;
+}
+.page-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 24px;
+}
+h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 32px;
+  align-items: start;
+}
+.workbench {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+}
+.workbench:focus-within {
+  border-color: var(--control-border);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 8px 18px;
+  min-height: 54px;
+  border-bottom: 1px solid var(--border);
+}
+#document-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 14px / 1.4 var(--mono);
+}
+.toolbar-actions {
+  flex: none;
+}
+button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+button:hover {
+  background: var(--subtle);
+}
+button:disabled {
+  color: var(--muted);
+  cursor: wait;
+}
+#scastie {
+  border-color: transparent;
+  background: transparent;
+}
+#scastie:hover {
+  background: var(--subtle);
+}
+.icon {
+  flex: none;
+}
+/* A fixed editor height keeps the gutter as tall as the frame. */
+.cm-editor {
+  height: clamp(440px, calc(100svh - 290px), 850px);
+  background: transparent;
+  font: 14px / 1.7 var(--mono);
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+.cm-scroller {
+  padding: 18px 0 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
+}
+.cm-editor .cm-gutters {
+  padding-left: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.cm-editor .cm-cursor {
+  border-left-color: var(--accent);
+}
+.editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 9px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+#cursor-position {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+kbd {
+  font: 12px / 1.4 var(--mono);
+  color: var(--text);
+}
+.status {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.status-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.status[data-state="busy"] .status-dot {
+  background: var(--busy);
+}
+.status[data-state="error"] .status-dot {
+  background: var(--error);
+}
+.status-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.status-text strong {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.panel-intro p {
+  margin: 0;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.connection-help {
+  margin: 18px 0 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.connection-help p {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+code {
+  font: 0.9em / 1.5 var(--mono);
+  color: var(--text);
+}
+pre {
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+form {
+  display: grid;
+  gap: 16px;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+input,
+select {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: 13px / 1.5 var(--mono);
+}
+input::placeholder {
+  color: var(--muted);
+}
+input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+.checkbox {
+  flex-direction: row;
+  align-items: start;
+  gap: 10px;
+}
+.checkbox input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 3px 0 0;
+}
+.field-hint {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.form-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 14px;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+#connect {
+  flex: 1 0 100%;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+  font-weight: 600;
+}
+#connect:disabled {
+  opacity: 0.7;
+}
+#connect:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+.page-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.page-footer p {
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  main {
+    padding: 28px 24px 20px;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 24px;
+  }
+  .shortcut {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  main {
+    padding: 24px 20px;
+  }
+  .page-heading {
+    display: block;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .cm-editor {
+    height: 480px;
+  }
+  .metals-panel {
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .checkbox,
+  .form-actions,
+  .form-error {
+    grid-column: 1 / -1;
+  }
+  input,
+  select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  main {
+    padding-inline: 16px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+  #scastie {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .editor-footer {
+    padding-inline: 12px;
+    gap: 8px 16px;
+  }
+  form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (pointer: coarse) {
+  button,
+  input,
+  select {
+    min-height: 44px;
+  }
+  .checkbox input {
+    min-height: 0;
+  }
+}

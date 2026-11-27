@@ -1,0 +1,44 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index 87ec8c59406a9968ffb9b042de0c40a84e5b571b..539e0171a19942f1b4fe403f9bdd5757bb437a51 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -1341,7 +1341,7 @@ function buildTree(data) {
+                     }
+                     cursor.next();
+                 }
+-                else if (depth > 2500 /* CutOff.Depth */) {
++                else if (depth > 2500 /* CutOff.Depth */ && cursor.size >= 0) {
+                     takeFlatNode(start, endPos, localChildren, localPositions);
+                 }
+                 else {
+@@ -1378,6 +1378,8 @@ function buildTree(data) {
+         let nodeCount = 0, stopAt = -1;
+         while (cursor.pos > minPos) {
+             let { id, start, end, size } = cursor;
++            // Leave special records to takeNode, preserving reuse/context/lookahead.
++            if (size < 0) break;
+             if (size > 4) { // Not a leaf
+                 cursor.next();
+             }
+diff --git a/dist/index.js b/dist/index.js
+index 17ab5268e8b28581d74d51ac73fa50e1e1b0f014..bfe9b1b47ab09f1f86efcd4bb99071c205e96dda 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1339,7 +1339,7 @@ function buildTree(data) {
+                     }
+                     cursor.next();
+                 }
+-                else if (depth > 2500 /* CutOff.Depth */) {
++                else if (depth > 2500 /* CutOff.Depth */ && cursor.size >= 0) {
+                     takeFlatNode(start, endPos, localChildren, localPositions);
+                 }
+                 else {
+@@ -1376,6 +1376,8 @@ function buildTree(data) {
+         let nodeCount = 0, stopAt = -1;
+         while (cursor.pos > minPos) {
+             let { id, start, end, size } = cursor;
++            // Leave special records to takeNode, preserving reuse/context/lookahead.
++            if (size < 0) break;
+             if (size > 4) { // Not a leaf
+                 cursor.next();
+             }

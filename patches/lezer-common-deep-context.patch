@@ -1,0 +1,44 @@
+--- a/src/tree.ts
++++ b/src/tree.ts
+@@ -1472,13 +1472,16 @@
+     positions.push(startPos)
+   }
+ 
+-  function takeFlatNode(parentStart: number, minPos: number,
+-                        children: (Tree | TreeBuffer)[], positions: number[]) {
+-    let nodes = [] // Temporary, inverted array of leaf nodes found, with absolute positions
++  function takeFlatNode(parentStart: number, minPos: number, children: (Tree | TreeBuffer)[], positions: number[]) {
++    let nodes: number[] = [] // Temporary, inverted array of leaf nodes found, with absolute positions
+     let nodeCount = 0, stopAt = -1
+     while (cursor.pos > minPos) {
+       let {id, start, end, size} = cursor
+-      if (size > 4) { // Not a leaf
++      if (size < 0) {
++        // Reused trees must retain their position among the buffered leaves.
++        if (size == SpecialRecord.Reuse) flushNodes()
++        takeNode(parentStart, minPos, children, positions, -1, 0)
++      } else if (size > 4) { // Not a leaf
+         cursor.next()
+       } else if (stopAt > -1 && start < stopAt) {
+         break
+@@ -1489,7 +1492,10 @@
+         cursor.next()
+       }
+     }
+-    if (nodeCount) {
++    flushNodes()
++
++    function flushNodes() {
++      if (!nodeCount) return
+       let buffer = new Uint16Array(nodeCount * 4)
+       let start = nodes[nodes.length - 2]
+       for (let i = nodes.length - 3, j = 0; i >= 0; i -= 3) {
+@@ -1500,6 +1506,8 @@
+       }
+       children.push(new TreeBuffer(buffer, nodes[2] - start, nodeSet))
+       positions.push(start - parentStart)
++      nodes = []
++      nodeCount = 0
+     }
+   }
+ 

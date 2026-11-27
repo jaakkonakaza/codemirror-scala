@@ -1,0 +1,15 @@
+node_modules/
+dist/
+src/generated/*
+!src/generated/*.d.ts
+playwright-report/
+test-results/
+.vite/
+.metals/
+.bloop/
+target/
+.bsp/
+demo/.lsp-session.json
+demo/dist/
+package-artifacts/
+.upstream/

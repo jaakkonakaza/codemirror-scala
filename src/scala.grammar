@@ -1,0 +1,570 @@
+@precedence {
+  importGroup @cut,
+  indented @cut,
+  definition @cut,
+  control @cut,
+  clause @cut,
+  member @left,
+  postfix @left,
+  prefix,
+  infix @left,
+  assign @right
+}
+
+@top CompilationUnit { StatementList eof }
+
+@skip { horizontalSpace | UsingDirective | Shebang | LineComment | BlockComment | DocComment }
+
+@external tokens layout from "../tokens" {
+  newline,
+  statementBreak,
+  indent,
+  preIndent,
+  eof
+}
+
+@external tokens indentation from "../tokens" {
+  dedent,
+  dedentSeparator,
+  endMarkerKeyword[@name=end]
+}
+
+@external tokens comments from "../tokens" {
+  BlockComment,
+  DocComment
+}
+
+@external tokens strings from "../tokens" {
+  StringLiteral,
+  CharacterLiteral,
+  singleStringStart,
+  tripleStringStart
+}
+
+@external tokens stringParts from "../tokens" {
+  singleStringContent,
+  tripleStringContent,
+  singleStringEnd,
+  tripleStringEnd,
+  InterpolationMark,
+  InterpolationName
+}
+
+@external tokens typeNames from "../tokens" {
+  typeIdentifier
+}
+
+@external tokens expressionNames from "../tokens" {
+  CallName,
+  ConstructorName,
+  MemberName,
+  CapitalizedName,
+  InfixName
+}
+
+// Splits an operator from a comment that follows it without a space
+// as in `a +// note`. It emits the grammar's own operator tokens, so the token
+// declared here only makes the tokenizer run wherever an operator can stand.
+@external tokens operatorsBeforeComments from "../tokens" {
+  commentOperator
+}
+
+@context trackLayout from "../tokens"
+
+separator { Semicolon | newline | dedentSeparator }
+
+// `statementBreak` replaces a newline inside parentheses or brackets that were
+// evidently never closed. The next line starts a definition at or left of the
+// opening line's indentation. It is not valid inside the group, so error
+// recovery closes the group at that boundary.
+statementSeparator { separator | statementBreak }
+
+TopStatement {
+  EndMarker |
+  Packaging |
+  ImportDeclaration |
+  ExportDeclaration |
+  Definition |
+  ExtensionDefinition |
+  ControlStatement |
+  ExpressionStatement
+}
+
+StatementList { statementSeparator* (TopStatement statementSeparator+)* TopStatement? }
+BlockStatement { CaseDefinition | TopStatement }
+BlockStatementList {
+  statementSeparator* (BlockStatement statementSeparator+)* BlockStatement?
+}
+
+// Keep significant-indentation bodies structurally attached to the statement
+// that introduces them. The leading newline is part of the region so an
+// indented body cannot be mistaken for another top-level statement list.
+IndentedRegion { preIndent* indent BlockStatementList dedent }
+
+Packaging {
+  !definition kw<"package"> PackageLine
+}
+
+PackageLine { LineItem+ EndMarker? }
+
+ImportDeclaration { !definition kw<"import"> ImportContent }
+ExportDeclaration { !definition kw<"export"> ImportContent }
+
+ImportContent { (ImportGroup | LineItem | renameKeyword)+ }
+ImportGroup[@dynamicPrecedence=4] { !importGroup BraceL (NestedContent | renameKeyword)* BraceR }
+
+// Soft keywords are keywords only in the positions where Scala gives them a
+// meaning. Elsewhere the word is an ordinary identifier.
+renameKeyword[@dynamicPrecedence=1] { skw<"as"> }
+
+Definition[@dynamicPrecedence=2] {
+  !definition (Annotation (newline | statementBreak)*)* (Modifier modifierBreak*)* DefinitionCore
+}
+
+CaseDefinition {
+  !definition (Annotation (newline | statementBreak)*)* (Modifier modifierBreak*)* CaseClause
+}
+
+DefinitionCore {
+  ClassDefinition |
+  TraitDefinition |
+  ObjectDefinition |
+  EnumDefinition |
+  DefDefinition |
+  ValueDefinition |
+  VariableDefinition |
+  TypeDefinition |
+  GivenDefinition
+}
+
+ClassDefinition {
+  !definition kw<"class"> DefinitionName TemplateContent
+}
+
+TraitDefinition {
+  !definition kw<"trait"> DefinitionName TemplateContent
+}
+
+ObjectDefinition {
+  !definition kw<"object"> DefinitionName TemplateContent
+}
+
+EnumDefinition {
+  !definition kw<"enum"> DefinitionName EnumTemplateContent
+}
+
+// Enum case names are definitions, so enum bodies use their own rules.
+// Header items exclude bodies to keep them attached to the enum.
+EnumTemplateContent[@name=DefinitionContent] {
+  (EnumHeaderItem | derivesKeyword)* (EnumIndentedBody | EnumBracedBody)? EndMarker?
+}
+
+EnumHeaderItem[@name=DefinitionLineItem] { EnumHeaderItemBase | ExpressionKeyword }
+EnumHeaderItemBase[@name=LineItemBase] {
+  lineItemFlat | Identifier | BacktickIdentifier | Comma ~commaModifier | Colon | Assign
+}
+
+EnumIndentedBody[@name=IndentedRegion] { preIndent* indent EnumStatementList dedent }
+EnumBracedBody[@name=BracedBlock] { BraceL EnumStatementList BraceR }
+
+EnumStatementList {
+  statementSeparator* (EnumStatement statementSeparator+)* EnumStatement?
+}
+EnumStatement[@name=BlockStatement] { EnumCaseDefinition | TopStatement }
+
+// `case A, B, C` or `case A(x: Int) extends E`. The names after `case` are
+// definitions. Anything after the first item that is not `, Name` is the rest
+// of the case's signature.
+EnumCaseDefinition {
+  !definition (Annotation (newline | statementBreak)*)* (Modifier modifierBreak*)*
+  kw<"case"> ~caseAmbiguity (enumCaseName (Comma enumCaseName)* (enumCaseTail LineItem*)?)?
+}
+
+enumCaseName { DefinitionName }
+enumCaseTail { EnumCaseTail }
+EnumCaseTail[@name=LineItem] { EnumCaseTailBase | HardKeyword }
+EnumCaseTailBase[@name=LineItemBase] {
+  lineItemCore | Identifier | BacktickIdentifier | Colon | Assign
+}
+
+DefDefinition {
+  !definition kw<"def"> DefinitionName DefinitionContent
+}
+
+ValueDefinition {
+  !definition kw<"val"> ValueContent
+}
+
+VariableDefinition {
+  !definition kw<"var"> ValueContent
+}
+
+TypeDefinition {
+  !definition kw<"type"> DefinitionName DefinitionContent
+}
+
+GivenDefinition {
+  !definition kw<"given"> GivenContent
+}
+
+DefinitionContent { DefinitionLineItem* EndMarker? }
+
+TemplateContent[@name=DefinitionContent] {
+  (DefinitionLineItem | derivesKeyword)* EndMarker?
+}
+
+derivesKeyword[@dynamicPrecedence=1] { skw<"derives"> }
+
+// A `val`/`var` whose first item is a lone name followed by `:`, `=` or `,`
+// binds that name, as does a `given` name followed by `:`. Any other first
+// item can be a pattern or an anonymous given type. One token of lookahead
+// decides, so this stays LR.
+ValueContent[@name=DefinitionContent] {
+  BoundName (Colon | Assign | Comma) DefinitionLineItem* EndMarker? |
+  patternHead (valuePatternNext DefinitionLineItem*)? EndMarker? |
+  patternStart DefinitionLineItem* EndMarker? |
+  EndMarker?
+}
+
+GivenContent[@name=DefinitionContent] {
+  BoundName Colon DefinitionLineItem* EndMarker? |
+  patternHead (givenPatternNext DefinitionLineItem*)? EndMarker? |
+  patternStart DefinitionLineItem* EndMarker? |
+  EndMarker?
+}
+
+BoundName[@name=DefinitionName] { Identifier | BacktickIdentifier }
+
+patternHead { PatternHead }
+PatternHead[@name=DefinitionLineItem] { PatternHeadBase }
+PatternHeadBase[@name=LineItemBase] { Identifier | BacktickIdentifier }
+
+patternStart { PatternStart | ExpressionKeyword }
+PatternStart[@name=DefinitionLineItem] { PatternStartBase }
+PatternStartBase[@name=LineItemBase] { lineItemCore | Comma | Colon | Assign }
+
+valuePatternNext { ValuePatternNext | ExpressionKeyword }
+ValuePatternNext[@name=DefinitionLineItem] { ValuePatternNextBase }
+ValuePatternNextBase[@name=LineItemBase] { lineItemCore | Identifier | BacktickIdentifier }
+
+givenPatternNext { GivenPatternNext | ExpressionKeyword }
+GivenPatternNext[@name=DefinitionLineItem] { GivenPatternNextBase }
+GivenPatternNextBase[@name=LineItemBase] {
+  lineItemCore | Identifier | BacktickIdentifier | Comma | Assign
+}
+
+// `extension` is a soft keyword. Prefer the definition reading when the word
+// starts a statement and is followed by its parameter clauses. A one-line
+// form may end with the definition it introduces.
+ExtensionDefinition[@dynamicPrecedence=2] {
+  !definition skw<"extension"> ExtensionContent
+}
+
+ExtensionContent {
+  (BracketGroup | ParenthesizedExpression) DefinitionLineItem* (Definition | EndMarker)?
+}
+
+// Modifiers may occupy a separate line before their definition.
+modifierBreak[@dynamicPrecedence=1] { newline }
+
+Annotation { !definition At QualifiedIdentifier BracketGroup? ParenthesizedExpression* }
+
+Modifier {
+  !definition (ModifierKeyword ~modifierAmbiguity | AccessModifier |
+  skw<"opaque"> | skw<"open"> | skw<"inline"> | skw<"transparent"> | skw<"infix"> |
+  skw<"into"> | skw<"tracked"> | skw<"erased">)
+}
+
+ModifierKeyword {
+  kw<"abstract"> | kw<"case"> ~caseAmbiguity | kw<"final"> | kw<"sealed"> | kw<"implicit"> |
+  kw<"lazy"> | kw<"override">
+}
+
+AccessModifier { AccessKeyword ~modifierAmbiguity BracketGroup? }
+AccessKeyword { kw<"private"> | kw<"protected"> }
+
+ControlStatement {
+  IfExpression |
+  WhileExpression |
+  ForExpression |
+  TryExpression |
+  MatchExpression |
+  CatchClause |
+  FinallyClause |
+  ElseClause
+}
+
+// At a statement start `inline` would otherwise be cut to a definition
+// modifier, so `inline if` shares the definition precedence there.
+IfExpression { !control kw<"if"> ControlContent | statementInline kw<"if"> ControlContent }
+
+statementInline[@dynamicPrecedence=1] { !definition skw<"inline"> }
+WhileExpression { !control kw<"while"> ControlContent }
+ForExpression { !control kw<"for"> ControlContent }
+TryExpression { !control kw<"try"> ControlContent }
+MatchExpression { !control kw<"match"> ControlContent }
+CatchClause { !clause kw<"catch"> ControlContent }
+FinallyClause { !clause kw<"finally"> ControlContent }
+ElseClause { !clause kw<"else"> ControlContent }
+
+ControlContent { LineItem* EndMarker? }
+
+CaseClause {
+  !clause kw<"case"> LineItem*
+}
+
+// The layout tokenizer reads `end` as `endMarkerKeyword` only where a line
+// consists of `end` and one name, as scalac requires. Elsewhere `end` is an
+// identifier. A marker ends the statement it closes or stands alone.
+EndMarker {
+  endMarkerKeyword (DefinitionName ~endMarkerName | HardKeyword ~endMarkerName | SoftKeyword)
+}
+
+ExpressionStatement { ExpressionContent }
+ExpressionContent {
+  LineItem+ EndMarker? |
+  statementInline inlineScrutinee kw<"match"> LineItem* EndMarker?
+}
+
+// In `inline x match` and `inline (x) match`, `inline` is a keyword only before
+// a simple scrutinee followed by `match`, so `inline` as a name is unaffected.
+inlineScrutinee {
+  (Identifier | BacktickIdentifier | ParenthesizedExpression | Literal)
+  (Dot Identifier | ParenthesizedExpression | BracketGroup)*
+}
+
+BracedBlock { BraceL BlockStatementList BraceR }
+
+ParenthesizedExpression { ParenL clauseModifier? NestedContent* ParenR }
+
+// `inline if` and `inline` parameters. `inline def` is a definition modifier.
+inlineKeyword[@dynamicPrecedence=1] { skw<"inline"> ~inlineModifier }
+
+// `(using x: T)`, `(inline x: Int, erased y: E)`, `class C(tracked val x: Int)`
+clauseModifier { usingKeyword ~afterUsing parameterModifier? | parameterModifier }
+usingKeyword[@dynamicPrecedence=1] { skw<"using"> }
+parameterModifier[@dynamicPrecedence=1] {
+  skw<"inline"> ~inlineModifier | skw<"erased"> | skw<"tracked">
+}
+BracketGroup { BracketL NestedContent* BracketR }
+
+NestedContent { separator | LineItem | Comma ~commaModifier parameterModifier }
+
+LineItem {
+  LineItemBase |
+  HardKeyword
+}
+
+DefinitionLineItem {
+  LineItemBase |
+  ExpressionKeyword
+}
+
+LineItemBase {
+  lineItemCore | Identifier | BacktickIdentifier | Comma ~commaModifier | Colon | Assign
+}
+
+// Everything a line item can be except a name and the punctuation that can
+// follow a bound name. `ValueContent` needs these apart.
+lineItemCore { lineItemFlat | IndentedRegion | BracedBlock }
+
+lineItemFlat {
+  TypeName |
+  SingletonType |
+  Literal |
+  ModifierKeyword ~modifierAmbiguity |
+  inlineKeyword kw<"if"> |
+  inlineKeyword inlineScrutinee kw<"match"> |
+  ParenthesizedExpression |
+  BracketGroup |
+  AccessKeyword ~modifierAmbiguity |
+  Dot | At | Hash | Underscore | QuestionMark | Dollar | QuoteMark |
+  FatArrow | ContextArrow | TypeLambdaArrow | LeftArrow | LowerBound | UpperBound |
+  OperatorAssign | Operator | Star | Plus | Minus | Bang | Tilde | Pipe | Ampersand |
+  commentOperator
+}
+
+QualifiedIdentifier { Identifier (Dot Identifier)* }
+SingletonType { Dot !member kw<"type"> }
+DefinitionName {
+  Identifier | BacktickIdentifier | Operator | OperatorAssign |
+  Star | Plus | Minus | Bang | Tilde | Pipe | Ampersand | QuestionMark | At | Hash | Colon |
+  kw<"this">
+}
+Identifier { identifier | CallName | ConstructorName | MemberName | CapitalizedName | InfixName }
+
+// A name in a clear type position. After `:`, inside brackets, after
+// `extends`/`with`/`derives`/`new`, or on the right of `type T =`. The
+// layout context decides. See `typeNames` in tokens.ts.
+TypeName { typeIdentifier }
+
+Literal {
+  IntegerLiteral |
+  FloatingPointLiteral |
+  CharacterLiteral |
+  StringLiteral |
+  InterpolatedString |
+  BooleanLiteral |
+  NullLiteral
+}
+
+// A complete string with an interpolator prefix (`s"..."`, `f"""..."""`) is
+// split so `$name` and `${...}` can be styled. The contents of `${...}` are
+// ordinary code. Unprefixed strings and unfinished interpolated strings stay
+// one `StringLiteral` token, which keeps line-boundary recovery intact.
+@skip {} {
+  InterpolatedString {
+    singleStringStart (singleStringContent | Interpolation)* singleStringEnd |
+    tripleStringStart (tripleStringContent | Interpolation)* tripleStringEnd
+  }
+
+  Interpolation { InterpolationMark (InterpolationName | InterpolationBlock) }
+}
+
+InterpolationBlock { BraceL BlockStatementList BraceR }
+
+BooleanLiteral { kw<"true"> | kw<"false"> }
+NullLiteral { kw<"null"> }
+
+HardKeyword {
+  kw<"catch"> | kw<"class"> | kw<"def"> |
+  kw<"do"> | kw<"else"> | kw<"enum"> | kw<"export"> | kw<"extends"> |
+  kw<"finally"> | kw<"for"> | kw<"given"> | kw<"if"> |
+  kw<"import"> | kw<"match"> | kw<"new"> |
+  kw<"object"> | kw<"package"> |
+  kw<"return"> | kw<"super"> | kw<"then"> |
+  kw<"this"> | kw<"throw"> | kw<"trait"> | kw<"try"> | kw<"type"> |
+  kw<"val"> | kw<"var"> | kw<"while"> | kw<"with"> | kw<"yield">
+}
+
+// Definition starters are deliberately excluded here. Allowing them in the
+// catch-all definition content would silently merge adjacent definitions when
+// their required newline or semicolon is missing. Singleton `.type` syntax is
+// represented separately by `SingletonType`.
+ExpressionKeyword {
+  kw<"catch"> | kw<"do"> | kw<"else"> | kw<"extends"> | kw<"finally"> |
+  kw<"for"> | kw<"if"> | kw<"match"> | kw<"new"> | kw<"return"> |
+  kw<"super"> | kw<"then"> | kw<"this"> | kw<"throw"> | kw<"try"> |
+  kw<"while"> | kw<"with"> | kw<"yield">
+}
+
+SoftKeyword {
+  skw<"as"> | skw<"derives"> | skw<"end"> | skw<"extension"> |
+  skw<"infix"> | skw<"inline"> | skw<"opaque"> | skw<"open"> |
+  skw<"transparent"> | skw<"using"> | skw<"into"> | skw<"tracked"> | skw<"erased">
+}
+
+kw<term> { @specialize[@name={term}]<identifier, term> }
+skw<term> { @extend[@name={term}]<identifier, term> }
+
+@external specialize {Operator} specializeOperator from "../tokens" {
+  LeftArrow,
+  LowerBound,
+  UpperBound,
+  FatArrow,
+  ContextArrow,
+  TypeLambdaArrow,
+  OperatorAssign
+}
+
+@tokens {
+  @precedence {
+    UsingDirective,
+    Shebang,
+    LineComment,
+    BacktickIdentifier,
+    FloatingPointLiteral,
+    IntegerLiteral,
+    Operator,
+    identifier,
+    Underscore,
+    Assign,
+    Colon,
+    At,
+    Hash,
+    QuestionMark,
+    Star,
+    Plus,
+    Minus,
+    Bang,
+    Tilde,
+    Pipe,
+    Ampersand,
+    Dot,
+    Dollar,
+    horizontalSpace
+  }
+
+  horizontalSpace { $[ \t\f]+ }
+
+  UsingDirective { "//>" ![\n\r]* }
+  Shebang { "#!" ![\n\r]* }
+  LineComment { "//" ![\n\r]* }
+
+  identifier {
+    letter identifierPart* ("_" operatorChar+)? |
+    "$" identifierPart+ ("_" operatorChar+)? |
+    "_" identifierPart+ ("_" operatorChar+)?
+  }
+
+  // Non-ASCII letters belong to identifiers. The common Unicode math, arrow
+  // and symbol blocks include operator characters such as `¬ ± × ÷`, so
+  // `1→2` and `a≤b` split like `1->2` and `a<=b`.
+  letter {
+    $[A-Za-z\u00a1-\u00ab\u00ad-\u00b0\u00b2-\u00d6\u00d8-\u00f6\u00f8-\u218f\u2400-\u259f\u2c00-\uffff]
+  }
+  identifierPart { letter | $[0-9_$] }
+  unicodeOperatorChar { $[\u00ac\u00b1\u00d7\u00f7\u2190-\u23ff\u25a0-\u2bff] }
+
+  BacktickIdentifier { "`" (![`\n\r\\] | "\\" _)* "`" }
+
+  IntegerLiteral {
+    ("0x" | "0X") hexDigit (hexDigit | "_")* $[lL]? |
+    ("0b" | "0B") binaryDigit (binaryDigit | "_")* $[lL]? |
+    decimalDigit (decimalDigit | "_")* $[lL]?
+  }
+
+  FloatingPointLiteral {
+    decimalDigit (decimalDigit | "_")* "." decimalDigit (decimalDigit | "_")* exponent? floatSuffix? |
+    "." decimalDigit (decimalDigit | "_")* exponent? floatSuffix? |
+    decimalDigit (decimalDigit | "_")* exponent floatSuffix? |
+    decimalDigit (decimalDigit | "_")* floatSuffix
+  }
+
+  exponent { $[eE] $[+\-]? decimalDigit (decimalDigit | "_")* }
+  floatSuffix { $[fFdD] }
+  decimalDigit { $[0-9] }
+  binaryDigit { $[01] }
+  hexDigit { $[0-9a-fA-F] }
+
+  operatorChar { $[!#%&*+\-/:<=>?@\\^|~] | unicodeOperatorChar }
+  Operator { operatorChar operatorChar+ | $[%/<>\\^] | unicodeOperatorChar }
+
+
+  ParenL { "(" }
+  ParenR { ")" }
+  BracketL { "[" }
+  BracketR { "]" }
+  BraceL { "{" }
+  BraceR { "}" }
+  Semicolon { ";" }
+  Comma { "," }
+  Dot { "." }
+  Colon { ":" }
+  Assign { "=" }
+  At { "@" }
+  Hash { "#" }
+  Underscore { "_" }
+  QuestionMark { "?" }
+  QuoteMark { "'" }
+  Dollar { "$" }
+  Star { "*" }
+  Plus { "+" }
+  Minus { "-" }
+  Bang { "!" }
+  Tilde { "~" }
+  Pipe { "|" }
+  Ampersand { "&" }
+}
+
+@detectDelim

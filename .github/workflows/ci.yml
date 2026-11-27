@@ -1,0 +1,129 @@
+name: CI and Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run check
+      - name: Upload browser failure details
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-failure-${{ matrix.os }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  compatibility:
+    name: Dependency and Scala compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: VirtusLab/scala-cli-setup@56388e3d62456af49afe25281c473d0936fd368b
+        with:
+          scala-cli-version: "1.19.0"
+          jvm: temurin:25
+      - name: Check out the syntax corpus
+        uses: actions/checkout@v7
+        with:
+          repository: tree-sitter/tree-sitter-scala
+          ref: 635f89519535f55fe8bc885e350c4fa3ac0e79a3
+          path: .upstream/tree-sitter-scala
+          persist-credentials: false
+      - run: bun install --frozen-lockfile
+      - run: bun run test:min-deps
+      - run: bun run test:scalac
+      - run: bun run test:tree-sitter
+        env:
+          TREE_SITTER_SCALA_ROOT: ${{ github.workspace }}/.upstream/tree-sitter-scala
+
+  demo:
+    name: Build demo and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEMO_BASE_PATH: /${{ github.event.repository.name }}/
+      VITE_STATIC_DEMO: "true"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build:demo
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test:pages
+      - name: Pack the library
+        run: |
+          mkdir -p package-artifacts
+          npm pack --pack-destination package-artifacts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: package-artifacts/*.tgz
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: demo/dist
+
+  deploy:
+    name: Deploy GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [checks, compatibility, demo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/configure-pages@v6
+      - name: Deploy demo
+        id: deployment
+        uses: actions/deploy-pages@v5
